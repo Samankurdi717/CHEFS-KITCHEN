@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172d25">
+  <title>CHEF'S KITCHEN | CHEF SAMAN</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{font-family:Tahoma,Arial,sans-serif;color:#17251e;background:#f5f6f2}
+    *{box-sizing:border-box}body{margin:0}header{background:#172d25;color:white;padding:22px 16px}
+    header h1{margin:0;font-size:23px;letter-spacing:.5px}header p{margin:7px 0 0;color:#d5e3d8}
+    main{max-width:1000px;margin:22px auto;padding:0 14px}.card{background:white;border:1px solid #e3e8e3;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 4px 16px #172d2509}
+    h2{font-size:18px;margin:0 0 14px}.muted{color:#68766e;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    label{display:block;font-size:13px;margin:8px 0 5px;color:#405148}input,select,textarea{width:100%;padding:12px;border:1px solid #d6ded8;border-radius:10px;font:inherit;background:white}
+    button{border:0;border-radius:10px;padding:12px 16px;background:#1d6b48;color:white;font:inherit;font-weight:bold;cursor:pointer}
+    button.secondary{background:#e8eee9;color:#244333}button.danger{background:#a53a32}button:disabled{opacity:.5}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hidden{display:none!important}.status{padding:10px 12px;border-radius:10px;background:#eef5ef;margin:10px 0;font-size:14px}
+    .food,.order{border:1px solid #e4eae5;border-radius:12px;padding:12px;margin-top:10px;display:flex;gap:12px;align-items:center}
+    .food img{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#eef1ed}.food .details,.order .details{flex:1;min-width:0}
+    .food strong,.order strong{display:block;margin-bottom:5px}.pill{display:inline-block;background:#edf4ef;border-radius:20px;padding:4px 9px;font-size:12px;margin-top:4px}
+    .topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    @media(max-width:520px){.food{align-items:flex-start}.food img{width:62px;height:62px}.food .actions{margin-top:6px}}
+  </style>
+</head>
+<body>
+<header><h1>CHEF'S KITCHEN</h1><p>CHEF SAMAN · بەڕێوەبردنی خواردن و داواکاری</p></header>
+<main>
+  <section id="loginCard" class="card">
+    <h2>چوونەژوورەوەی خاوەن ئەپ</h2>
+    <p class="muted">تەنها هەژماری خاوەن ئەپ دەتوانێت ئەم پانێڵە بەکاربهێنێت.</p>
+    <label>ئیمەیڵ</label><input id="email" type="email" autocomplete="username" placeholder="ئیمەیڵ">
+    <label>وشەی نهێنی</label><input id="password" type="password" autocomplete="current-password" placeholder="وشەی نهێنی">
+    <div class="actions"><button id="loginBtn">چوونەژوورەوە</button></div>
+    <div id="loginMsg" class="status hidden"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="card topline"><div><h2>پانێڵی CHEF SAMAN</h2><div class="muted" id="signedInAs"></div></div><button class="secondary" id="logoutBtn">چوونەدەرەوە</button></div>
+    <section class="card">
+      <h2>زیادکردنی بەشی خواردن</h2>
+      <div class="grid"><div><label>ناوی بەش</label><input id="categoryName" placeholder="بۆ نموونە: برنج"></div></div>
+      <div class="actions"><button id="addCategoryBtn">زیادکردنی بەش</button></div>
+    </section>
+    <section class="card">
+      <h2>زیادکردنی خواردن</h2>
+      <div class="grid">
+        <div><label>ناوی خواردن</label><input id="foodName" placeholder="ناوی خواردن"></div>
+        <div><label>بەش</label><select id="foodCategory"><option value="">بەش هەڵبژێرە</option></select></div>
+        <div><label>نرخ بە دیناری عێراقی</label><input id="foodPrice" type="number" min="0" step="250" placeholder="2000"></div>
+        <div><label>شێوازی نرخ</label><select id="pricingType"><option value="per_person">بۆ هەر کەسێک</option><option value="per_item">بۆ هەر دانەیەک</option></select></div>
+        <div><label>وێنەی خواردن</label><input id="foodImage" type="file" accept="image/*"></div>
+        <div><label>تێبینی</label><input id="foodDescription" placeholder="زانیاریی کورت"></div>
+      </div>
+      <div class="actions"><button id="addFoodBtn">زیادکردنی خواردن</button></div>
+      <div id="foodMsg" class="status hidden"></div>
+    </section>
+    <section class="card"><div class="topline"><h2>مێنیوی خواردن</h2><button class="secondary" id="refreshFoods">نوێکردنەوە</button></div><div id="foodsList" class="muted">بارکردنی خواردنەکان...</div></section>
+    <section class="card"><div class="topline"><h2>داواکارییەکان</h2><button class="secondary" id="refreshOrders">نوێکردنەوە</button></div><div id="ordersList" class="muted">بارکردنی داواکارییەکان...</div></section>
+  </section>
+  <p class="muted" style="text-align:center;margin:24px 0">CHEF'S KITCHEN · Erbil · 07501478068 · 07704065153</p>
+</main>
+<script>
+  // Add your Supabase Project URL and publishable (anon) key here.
+  const SUPABASE_URL = 'https://ovdmaxkbfegbpzxppmdd.supabase.co';
+  const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE';
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const $ = id => document.getElementById(id);
+  const show = (id,msg) => { $(id).textContent=msg; $(id).classList.remove('hidden'); };
+  const hide = id => $(id).classList.add('hidden');
+  const safe = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let categories=[];
+
+  async function isOwner(){
+    const {data,error}=await client.rpc('is_kitchen_owner');
+    if(error) throw error;
+    return data===true;
+  }
+  async function enterApp(user){
+    if(!(await isOwner())){await client.auth.signOut();throw new Error('ئەم هەژمارە مافی خاوەن ئەپی نییە.');}
+    $('loginCard').classList.add('hidden');$('dashboard').classList.remove('hidden');
+    $('signedInAs').textContent=user.email||'Owner';
+    await Promise.all([loadCategories(),loadFoods(),loadOrders()]);
+  }
+  $('loginBtn').onclick=async()=>{
+    hide('loginMsg');$('loginBtn').disabled=true;
+    try{
+      const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+      if(error) throw error; await enterApp(data.user);
+    }catch(e){show('loginMsg',e.message||'هەڵەیەک ڕوویدا.');}
+    finally{$('loginBtn').disabled=false;}
+  };
+  $('logoutBtn').onclick=async()=>{await client.auth.signOut();location.reload();};
+  async function loadCategories(){
+    const {data,error}=await client.from('food_categories').select('*').order('name');
+    if(error)throw error;categories=data||[];
+    $('foodCategory').innerHTML='<option value="">بەش هەڵبژێرە</option>'+categories.map(c=>'<option value="'+c.id+'">'+safe(c.name)+'</option>').join('');
+  }
+  $('addCategoryBtn').onclick=async()=>{
+    const name=$('categoryName').value.trim();if(!name)return alert('ناوی بەش بنووسە');
+    const {error}=await client.from('food_categories').insert({name});
+    if(error)return alert(error.message);$('categoryName').value='';await loadCategories();alert('بەشەکە زیاد کرا.');
+  };
+  $('addFoodBtn').onclick=async()=>{
+    const name=$('foodName').value.trim(),price=Number($('foodPrice').value),category_id=$('foodCategory').value||null;
+    if(!name||!Number.isFinite(price)||price<0)return alert('ناوی خواردن و نرخ بە دروستی بنووسە.');
+    $('addFoodBtn').disabled=true;
+    try{
+      let image_url=null;const file=$('foodImage').files[0];
+      if(file){
+        const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+        const path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+        const {error:upErr}=await client.storage.from('food-images').upload(path,file,{upsert:false,contentType:file.type});
+        if(upErr)throw upErr;
+        image_url=client.storage.from('food-images').getPublicUrl(path).data.publicUrl;
+      }
+      const {error}=await client.from('food_items').insert({name,price,category_id,pricing_type:$('pricingType').value,description:$('foodDescription').value.trim()||null,image_url});
+      if(error)throw error;
+      ['foodName','foodPrice','foodDescription','foodImage'].forEach(id=>$(id).value='');await loadFoods();show('foodMsg','خواردنەکە بە سەرکەوتوویی زیاد کرا.');
+    }catch(e){show('foodMsg',e.message||'هەڵە لە زیادکردنی خواردن.');}
+    finally{$('addFoodBtn').disabled=false;}
+  };
+  async function loadFoods(){
+    const {data,error}=await client.from('food_items').select('*,food_categories(name)').order('created_at',{ascending:false});
+    if(error)throw error;
+    $('foodsList').innerHTML=data?.length?data.map(f=>'<div class="food">'+(f.image_url?'<img src="'+safe(f.image_url)+'" alt="">':'<div class="foodimg"></div>')+'<div class="details"><strong>'+safe(f.name)+'</strong><span class="muted">'+safe(f.food_categories?.name||'بێ بەش')+' · '+Number(f.price).toLocaleString('en-US')+' دینار</span><br><span class="pill">'+(f.pricing_type==='per_item'?'بۆ هەر دانە':'بۆ هەر کەس')+' · '+(f.is_available?'بەردەستە':'بەردەست نییە')+'</span><div class="actions"><button class="secondary" data-toggle="'+f.id+'" data-state="'+f.is_available+'">'+(f.is_available?'ناچالاککردن':'چالاککردن')+'</button><button class="danger" data-delete="'+f.id+'">سڕینەوە</button></div></div></div>').join(''):'هیچ خواردنێک زیاد نەکراوە.';
+    document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{const {error}=await client.from('food_items').update({is_available:b.dataset.state!=='true'}).eq('id',b.dataset.toggle);if(error)alert(error.message);else loadFoods();});
+    document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('دڵنیایت لە سڕینەوەی ئەم خواردنە؟'))return;const {error}=await client.from('food_items').delete().eq('id',b.dataset.delete);if(error)alert(error.message);else loadFoods();});
+  }
+  async function loadOrders(){
+    const {data,error}=await client.from('customer_orders').select('*').order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;
+    $('ordersList').innerHTML=data?.length?data.map(o=>'<div class="order"><div class="details"><strong>'+safe(o.customer_name)+' · '+safe(o.phone)+'</strong><span class="muted">'+(o.order_type==='delivery'?'گەیاندن':'وەرگرتن')+' · '+o.people_count+' کەس · '+Number(o.total_amount).toLocaleString('en-US')+' دینار</span><br><span class="muted">'+safe(o.address||'')+'</span><br><span class="pill">'+safe(o.status)+'</span><div class="actions"><select data-order="'+o.id+'"><option value="pending">چاوەڕوان</option><option value="accepted">پەسەندکرا</option><option value="preparing">لە ئامادەکردندایە</option><option value="ready">ئامادەیە</option><option value="completed">تەواوبوو</option><option value="rejected">ڕەتکرایەوە</option></select><button class="secondary" data-save-order="'+o.id+'">پاشەکەوتکردن</button></div></div></div>').join(''):'هێشتا داواکارییەک نییە.';
+    data?.forEach(o=>{const s=document.querySelector('[data-order="'+o.id+'"]');if(s)s.value=o.status;});
+    document.querySelectorAll('[data-save-order]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveOrder,status=document.querySelector('[data-order="'+id+'"]').value;const {error}=await client.from('customer_orders').update({status}).eq('id',id);if(error)alert(error.message);else loadOrders();});
+  }
+  $('refreshFoods').onclick=()=>loadFoods().catch(e=>alert(e.message));
+  $('refreshOrders').onclick=()=>loadOrders().catch(e=>alert(e.message));
+  client.auth.getSession().then(async({data})=>{if(data.session){try{await enterApp(data.session.user);}catch(e){show('loginMsg',e.message);$('loginCard').classList.remove('hidden');}}});
+</script>
+</body>
+</html>
